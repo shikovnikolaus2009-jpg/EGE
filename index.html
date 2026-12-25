@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+ <title>ИсторичО — ЕГЭ тренажёр</title>
+ <script src="https://telegram.org/js/telegram-web-app.js"></script>
+ <style>
+ :root {
+ --bg: var(--tg-theme-bg-color, #11151c);
+ --card: var(--tg-theme-secondary-bg-color, #1b2230);
+ --text: var(--tg-theme-text-color, #f3f6fb);
+ --muted: var(--tg-theme-hint-color, #9aa7bd);
+ --accent: #58cc02;
+ --accent-dark: #46a302;
+ --danger: #ff4b4b;
+ }
+ * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+ body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+ .app { max-width: 640px; margin: 0 auto; }
+ .topbar { display: flex; justify-content: space-between; gap: 6px; background: var(--card); padding: 12px 14px; border-radius: 14px; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
+ .card { background: var(--card); border-radius: 18px; padding: 18px; }
+ .btn { background: var(--accent); color: #0b1404; border: none; border-radius: 12px; padding: 11px 15px; font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 var(--accent-dark); }
+ .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-dark); }
+ .btn:disabled { opacity: 0.45; cursor: default; }
+ .btn.secondary { background: rgba(128,128,128,0.2); color: var(--text); box-shadow: none; }
+ .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+ .options, .order-list { display: grid; gap: 9px; margin: 14px 0; }
+ .opt { text-align: left; background: var(--bg); color: var(--text); border: 2px solid rgba(128,128,128,0.25); border-radius: 12px; padding: 12px; cursor: pointer; font-size: 14px; }
+ .opt.selected { border-color: var(--accent); }
+ .order-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg); border: 1px solid rgba(128,128,128,0.25); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+ .input { width: 100%; background: var(--bg); color: var(--text); border: 2px solid rgba(128,128,128,0.3); border-radius: 12px; padding: 12px; font-size: 15px; margin: 12px 0; }
+ .feedback { margin-top: 12px; padding: 12px; border-radius: 12px; font-weight: 600; font-size: 14px; line-height: 1.45; }
+ .ok { background: rgba(88, 204, 2, .18); color: #7be82e; }
+ .bad { background: rgba(255, 75, 75, .18); color: #ff6b6b; }
+ .muted { color: var(--muted); font-size: 13px; }
+ .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+ .lesson-item { background: var(--bg); padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+ .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(88,204,2,0.16); color: #8ef043; margin-bottom: 6px; }
+ </style>
+</head>
+<body>
+ <div class="app">
+ <div class="topbar">
+ <div id="streakEl">🔥 0 дн.</div>
+ <div id="xpEl">⚡ 0 XP</div>
+ <div id="heartsEl">❤️ 5</div>
+ <div id="reviewEl">🧠 0</div>
+ </div>
+ <div class="card" id="screen"></div>
+ </div>
+
+ <script>
+ const tg = window.Telegram?.WebApp;
+ if (tg) { tg.ready(); tg.expand(); }
+ const userName = tg?.initDataUnsafe?.user?.first_name || 'историк';
+
+ const LESSONS = [
+ {
+ id: 'rus-early',
+ title: 'Древняя Русь и раздробленность',
+ theory: '862 — призвание варягов; 882 — объединение Новгорода и Киева; 988 — Крещение Руси; 1016/1030-е — «Русская Правда»; 1113 — восстание в Киеве и Устав Мономаха; 1223 — битва на Калке; 1240 — взятие Киева; 1242 — Ледовое побоище.',
+ tasks: [
+ {
+ id: 'r1', type: 'choice', tag: 'Даты',
+ q: 'Какое событие произошло в 988 году?',
+ options: ['Призвание варягов', 'Крещение Руси', 'Ледовое побоище', 'Битва на Калке'],
+ answer: 1,
+ explain: 'В 988 г. князь Владимир Святославич принял христианство как государственную религию.'
+ },
+ {
+ id: 'r2', type: 'order', tag: 'Хронология',
+ q: 'Расставь события от раннего к позднему:',
+ items: [
+ 'Ледовое побоище',
+ 'Призвание варягов в Новгород',
+ 'Битва на реке Калке',
+ 'Крещение Руси'
+ ],
+ answer: [
+ 'Призвание варягов в Новгород',
+ 'Крещение Руси',
+ 'Битва на реке Калке',
+ 'Ледовое побоище'
+ ],
+ explain: '862 → 988 → 1223 → 1242.'
+ },
+ {
+ id: 'r3', type: 'truefalse', tag: 'Суждение ЕГЭ',
+ q: 'Верно ли суждение: «В результате Любечского съезда князей (1097 г.) был закреплён принцип "каждый да держит отчину свою"».',
+ answer: true,
+ explain: 'Да, съезд в Любече зафиксировал вотчинный принцип наследования земель.'
+ },
+ {
+ id: 'r4', type: 'input', tag: 'Термин',
+ q: 'Как называлась система сбора дани в Древней Руси, при которой князь с дружиной осенью объезжал подвластные земли? (одно слово)',
+ answers: ['полюдье'],
+ explain: 'Полюдье позже было заменено на уроки и погосты при княгине Ольге.'
+ }
+ ]
+ },
+ {
+ id: 'moscow-smuta',
+ title: 'Москва, XVI век и Смута',
+ theory: '1380 — Куликовская битва; 1480 — стояние на Угре; 1497 — Судебник Ивана III; 1547 — венчание Ивана IV на царство; 1550-е — Земский собор и реформы Избранной рады; 1589 — патриаршество; 1612 — освобождение Москвы ополчением; 1613 — Земский собор и избрание Михаила Романова.',
+ tasks: [
+ {
+ id: 'm1', type: 'choice', tag: 'Внешняя политика',
+ q: 'Итогом стояния на реке Угре (1480) стало:',
+ options: ['Присоединение Казани', 'Окончательное свержение ордынского ига', 'Принятие Соборного уложения', 'Заключение Столбовского мира'],
+ answer: 1,
+ explain: '1480 год — рубеж падения зависимости от Большой Орды.'
+ },
+ {
+ id: 'm2', type: 'truefalse', tag: 'Ловушка ЕГЭ',
+ q: 'Верно ли суждение: «Опричнина была введена Иваном Грозным в 1547 году сразу после венчания на царство».',
+ answer: false,
+ explain: 'Нет, опричнина началась в 1565 году, а венчание на царство было в 1547-м.'
+ },
+ {
+ id: 'm3', type: 'input', tag: 'Год',
+ q: 'В каком году Второе ополчение под руководством Минина и Пожарского освободило Москву?',
+ answers: ['1612'],
+ explain: 'Осень 1612 года — ключевой перелом Смутного времени.'
+ }
+ ]
+ },
+ {
+ id: 'empire-18-19',
+ title: 'Российская империя: XVIII–XIX вв.',
+ theory: '1709 — Полтавская битва; 1721 — Ништадтский мир и провозглашение империи; 1755 — основание МГУ; 1812 — Отечественная война; 1825 — восстание декабристов; 1853–1856 — Крымская война; 1861 — отмена крепостного права.',
+ tasks: [
+ {
+ id: 'e1', type: 'order', tag: 'Хронология',
+ q: 'Расположи события в хронологическом порядке:',
+ items: [
+ 'Отмена крепостного права',
+ 'Полтавская битва',
+ 'Восстание декабристов',
+ 'Основание Московского университета'
+ ],
+ answer: [
+ 'Полтавская битва',
+ 'Основание Московского университета',
+ 'Восстание декабристов',
+ 'Отмена крепостного права'
+ ],
+ explain: '1709 → 1755 → 1825 → 1861.'
+ },
+ {
+ id: 'e2', type: 'choice', tag: 'Личности и культура',
+ q: 'Кто из перечисленных архитекторов является автором проекта Зимнего дворца в Санкт-Петербурге?',
+ options: ['В.И. Баженов', 'Ф.-Б. Растрелли', 'К.И. Росси', 'А.Н. Воронихин'],
+ answer: 1,
+ explain: 'Зимний дворец в стиле елизаветинского барокко построен по проекту Франческо Бартоломео Растрелли.'
+ },
+ {
+ id: 'e3', type: 'input', tag: 'Год',
+ q: 'В каком году был подписан манифест об отмене крепостного права?',
+ answers: ['1861'],
+ explain: '19 февраля (3 марта) 1861 года — Великие реформы Александра II.'
+ }
+ ]
+ },
+ {
+ id: 'ussr-20',
+ title: 'XX век: революции, СССР и ВОВ',
+ theory: '1917 — Февральская и Октябрьская революции; 1922 — образование СССР; 1941–1945 — Великая Отечественная война; 1943 — Сталинградская и Курская битвы; 1957 — запуск первого искусственного спутника Земли; 1961 — полёт Ю.А. Гагарина.',
+ tasks: [
+ {
+ id: 'u1', type: 'choice', tag: 'ВОВ',
+ q: 'Какое сражение стало коренным переломом в Великой Отечественной войне (вместе со Сталинградской битвой)?',
+ options: ['Смоленское сражение', 'Курская битва', 'Битва за Москву', 'Висло-Одерская операция'],
+ answer: 1,
+ explain: 'Курская битва (лето 1943 г.) завершила коренной перелом и окончательно лишила вермахт наступательной инициативы.'
+ },
+ {
+ id: 'u2', type: 'truefalse', tag: 'Суждение ЕГЭ',
+ q: 'Верно ли суждение: «Политика нэпа была введена в Советской России в 1921 году на X съезде РКП(б)».',
+ answer: true,
+ explain: 'Верно: продразвёрстку заменили продналогом, разрешили частную торговлю и мелкое предпринимательство.'
+ },
+ {
+ id: 'u3', type: 'input', tag: 'Год',
+ q: 'В каком году состоялся первый полёт человека в космос?',
+ answers: ['1961'],
+ explain: '12 апреля 1961 года — Юрий Гагарин на корабле «Восток-1».'
+ }
+ ]
+ }
+ ];
+
+ const ЕГЭ_DRILL = [
+ ...LESSONS.flatMap(l => l.tasks.map(t => ({ ...t, lessonTitle: l.title }))),
+ {
+ id: 'ege-extra-1', type: 'choice', tag: 'ЕГЭ • Причины и следствия',
+ q: 'Что стало одной из главных причин созыва Уложенной комиссии Екатериной II в 1767 году?',
+ options: [
+ 'Необходимость систематизировать законодательство и укрепить авторитет власти',
+ 'Поражение в Северной войне',
+ 'Ликвидация коллегий',
+ 'Подписание Тильзитского мира'
+ ],
+ answer: 0,
+ explain: 'Комиссия должна была разработать новое Уложение, но из-за противоречий сословий и войны с Турцией была распущена.'
+ },
+ {
+ id: 'ege-extra-2', type: 'truefalse', tag: 'ЕГЭ • Культура',
+ q: 'Верно ли суждение: «Повесть "Слово о полку Игореве" посвящена походу новгород-северского князя против половцев».',
+ answer: true,
+ explain: 'Да, в основе памятника древнерусской литературы лежит неудачный поход Игоря Святославича 1185 года.'
+ }
+ ];
+
+ const ROASTS = [
+ 'Сова уже наточила когти. Один урок — и она отступит.',
+ 'История не ждёт, пока ты досмотришь шортсы.',
+ 'Даже Рюрик быстрее разобрался с порядком, чем ты с датами.'
+ ];
+
+ const STORAGE_KEY = 'ege_history_tma_v2';
+ const todayStr = () => new Date().toISOString().slice(0, 10);
+
+ function loadState() {
+ const def = { streak: 0, lastDay: null, xp: 0, hearts: 5, mistakes: [], lessonIdx: 0 };
+ const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+ if (!raw) return def;
+ const state = { ...def, ...raw };
+ if (state.lastDay && state.lastDay !== todayStr()) {
+ const diffDays = Math.round((new Date(todayStr()) - new Date(state.lastDay)) / 86400000);
+ if (diffDays > 1) state.streak = 0;
+ }
+ return state;
+ }
+
+ let state = loadState();
+ let mode = 'home';
+ let taskIdx = 0;
+ let selected = null;
+ let orderDraft = [];
+ let textDraft = '';
+ let feedback = null;
+ let activeQueue = [];
+
+ function save() {
+ localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+ renderTopbar();
+ }
+
+ function markActivity() {
+ const t = todayStr();
+ if (state.lastDay !== t) {
+ state.streak = state.lastDay ? state.streak + 1 : 1;
+ state.lastDay = t;
+ }
+ state.xp += 20;
+ save();
+ }
+
+ function renderTopbar() {
+ document.getElementById('streakEl').textContent = `🔥 ${state.streak} дн.`;
+ document.getElementById('xpEl').textContent = `⚡ ${state.xp} XP`;
+ document.getElementById('heartsEl').textContent = `❤️ ${state.hearts}`;
+ document.getElementById('reviewEl').textContent = `🧠 ${state.mistakes.length}`;
+ }
+
+ function prepareTask() {
+ const task = activeQueue[taskIdx];
+ selected = null;
+ feedback = null;
+ textDraft = '';
+ orderDraft = task?.type === 'order' ? [...task.items].sort(() => Math.random() - 0.5) : [];
+ }
+
+ function renderTaskBody(task) {
+ if (task.type === 'choice') {
+ return `
+ <div class="options">
+ ${task.options.map((o, idx) => `
+ <button class="opt ${selected === idx ? 'selected' : ''}" onclick="pick(${idx})">${o}</button>
+ `).join('')}
+ </div>
+ `;
+ }
+ if (task.type === 'truefalse') {
+ return `
+ <div class="options">
+ <button class="opt ${selected === true ? 'selected' : ''}" onclick="pick(true)">Верно</button>
+ <button class="opt ${selected === false ? 'selected' : ''}" onclick="pick(false)">Неверно</button>
+ </div>
+ `;
+ }
+ if (task.type === 'order') {
+ return `
+ <div class="order-list">
+ ${orderDraft.map((item, idx) => `
+ <div class="order-item">
+ <span><strong>${idx + 1}.</strong> ${item}</span>
+ <div class="row">
+ <button class="btn secondary small" onclick="moveItem(${idx}, -1)" ${idx === 0 || feedback ? 'disabled' : ''}>↑</button>
+ <button class="btn secondary small" onclick="moveItem(${idx}, 1)" ${idx === orderDraft.length - 1 || feedback ? 'disabled' : ''}>↓</button>
+ </div>
+ </div>
+ `).join('')}
+ </div>
+ `;
+ }
+ return `
+ <input class="input" type="text" placeholder="Введи год или термин..." value="${textDraft.replace(/"/g, '&quot;')}" oninput="setText(this.value)" ${feedback ? 'disabled' : ''} />
+ `;
+ }
+
+ function canCheck(task) {
+ if (feedback) return false;
+ if (task.type === 'choice' || task.type === 'truefalse') return selected !== null;
+ if (task.type === 'input') return textDraft.trim().length > 0;
+ return true;
+ }
+
+ function render() {
+ renderTopbar();
+ const el = document.getElementById('screen');
+ const roast = ROASTS[state.xp % ROASTS.length];
+
+ if (mode === 'home') {
+ el.innerHTML = `
+ <h2 style="margin-top:0;">Привет, ${userName}!</h2>
+ <p class="muted">${state.streak === 0 ? roast : 'Серия горит, не сбавляй темп.'}</p>
+ <div style="display:grid;gap:10px;margin:16px 0;">
+ ${LESSONS.map((l, i) => `
+ <div class="lesson-item">
+ <div>
+ <strong>${i + 1}. ${l.title}</strong>
+ <div class="muted">${l.tasks.length} заданий • разные механики</div>
+ </div>
+ <button class="btn" onclick="startLesson(${i})">Учить</button>
+ </div>
+ `).join('')}
+ </div>
+ <div class="row">
+ <button class="btn" onclick="startEgeDrill()">ЕГЭ-повтор (микс)</button>
+ <button class="btn secondary" onclick="startReview()" ${state.mistakes.length ? '' : 'disabled'}>
+ Ошибки (${state.mistakes.length})
+ </button>
+ <button class="btn secondary" onclick="refillHearts()">+❤️ (20 XP)</button>
+ </div>
+ `;
+ return;
+ }
+
+ if (mode === 'theory') {
+ const lesson = LESSONS[state.lessonIdx];
+ el.innerHTML = `
+ <div class="muted">ТЕОРИЯ</div>
+ <h2 style="margin:6px 0 12px;">${lesson.title}</h2>
+ <p style="line-height:1.6;font-size:15px;">${lesson.theory}</p>
+ <div class="row" style="margin-top:18px;">
+ <button class="btn" onclick="startQuiz()">К проверке</button>
+ <button class="btn secondary" onclick="goHome()">Назад</button>
+ </div>
+ `;
+ return;
+ }
+
+ const task = activeQueue[taskIdx];
+ if (!task) {
+ markActivity();
+ tg?.HapticFeedback?.notificationOccurred('success');
+ el.innerHTML = `
+ <h2 style="margin-top:0;">Блок закрыт! 🎉</h2>
+ <p class="muted">+20 XP и обновлённая серия.</p>
+ <button class="btn" onclick="goHome()">На главную</button>
+ `;
+ return;
+ }
+
+ el.innerHTML = `
+ <div class="tag">${task.tag || 'Практика'}</div>
+ <div class="muted">ВОПРОС ${taskIdx + 1} / ${activeQueue.length}${task.lessonTitle ? ` • ${task.lessonTitle}` : ''}</div>
+ <h3 style="margin:8px 0 12px;">${task.q}</h3>
+ ${renderTaskBody(task)}
+ <div class="row">
+ <button class="btn" onclick="checkAnswer()" ${canCheck(task) ? '' : 'disabled'}>Проверить</button>
+ <button class="btn secondary" onclick="goHome()">Выйти</button>
+ </div>
+ ${feedback ? `<div class="feedback ${feedback.ok ? 'ok' : 'bad'}">${feedback.text}</div>` : ''}
+ ${feedback ? `<div style="margin-top:12px;"><button class="btn" onclick="nextTask()">Дальше</button></div>` : ''}
+ `;
+ }
+
+ window.startLesson = (idx) => { state.lessonIdx = idx; mode = 'theory'; render(); };
+ window.startQuiz = () => {
+ activeQueue = [...LESSONS[state.lessonIdx].tasks];
+ taskIdx = 0; mode = 'quiz'; prepareTask(); render();
+ };
+ window.startEgeDrill = () => {
+ activeQueue = [...EГЭ_DRILL].sort(() => Math.random() - 0.5).slice(0, 8);
+ taskIdx = 0; mode = 'drill'; prepareTask(); render();
+ };
+ window.startReview = () => {
+ if (!state.mistakes.length) return;
+ activeQueue = [...state.mistakes];
+ taskIdx = 0; mode = 'review'; prepareTask(); render();
+ };
+ window.goHome = () => { mode = 'home'; render(); };
+ window.pick = (val) => { if (!feedback) { selected = val; render(); } };
+ window.setText = (val) => { textDraft = val; };
+ window.moveItem = (idx, dir) => {
+ if (feedback) return;
+ const target = idx + dir;
+ if (target < 0 || target >= orderDraft.length) return;
+ [orderDraft[idx], orderDraft[target]] = [orderDraft[target], orderDraft[idx]];
+ render();
+ };
+ window.refillHearts = () => {
+ if (state.xp >= 20 && state.hearts < 5) {
+ state.xp -= 20; state.hearts = 5; save(); render();
+ }
+ };
+ window.checkAnswer = () => {
+ const task = activeQueue[taskIdx];
+ let ok = false;
+ if (task.type === 'choice' || task.type === 'truefalse') {
+ ok = selected === task.answer;
+ } else if (task.type === 'order') {
+ ok = task.answer.every((val, i) => orderDraft[i] === val);
+ } else if (task.type === 'input') {
+ const norm = textDraft.trim().toLowerCase().replace(/ё/g, 'е');
+ ok = task.answers.some(a => a.toLowerCase().replace(/ё/g, 'е') === norm);
+ }
+
+ if (ok) {
+ state.xp += 12;
+ state.mistakes = state.mistakes.filter(m => m.id !== task.id && m.q !== task.q);
+ feedback = { ok: true, text: `Верно! ${task.explain}` };
+ tg?.HapticFeedback?.notificationOccurred('success');
+ } else {
+ state.hearts = Math.max(0, state.hearts - 1);
+ if (!state.mistakes.some(m => m.id === task.id || m.q === task.q)) state.mistakes.push(task);
+ const hint = task.type === 'order' ? ` Правильный порядок: ${task.answer.join(' → ')}.` : '';
+ feedback = { ok: false, text: `Мимо.${hint} ${task.explain}` };
+ tg?.HapticFeedback?.notificationOccurred('error');
+ }
+ save();
+ render();
+ };
+ window.nextTask = () => { taskIdx++; prepareTask(); render(); };
+
+ render();
+ </script>
+</body>
+</html>
